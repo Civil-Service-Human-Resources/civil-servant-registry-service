@@ -112,7 +112,7 @@ public class CivilServantService {
             return cs;
         }
         String uid = cs.getIdentity().getUid();
-        IdentityDTO identity = identityService.getidentity(uid);
+        IdentityDTO identity = identityService.getIdentity(uid);
         if (identity != null) {
             OrganisationalUnit organisationalUnit = organisationalUnitService.getOrganisationalUnit(organisationalUnitId)
                     .orElseThrow(() -> new OrganisationalUnitNotFoundException(organisationalUnitId));

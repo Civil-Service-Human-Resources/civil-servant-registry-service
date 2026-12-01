@@ -58,6 +58,9 @@ oauth:
   defaultMaxConnectionsPerRoute: 100
   maxPerServiceUrl: 100
   jwtKey: ${JWT_KEY:key}
+  refresh:
+    serviceTokenCache:
+      beforeSecondsToExpire: ${REFRESH_SERVICETOKENCACHE_BEFORE_SECONDS_TOEXPIRE:0}
 
 identity:
   identityAPIUrl: "${oauth.serviceUrl}/api/identities"
