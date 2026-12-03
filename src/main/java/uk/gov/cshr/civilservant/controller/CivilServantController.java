@@ -1,13 +1,14 @@
 package uk.gov.cshr.civilservant.controller;
 
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.rest.webmvc.RepositoryLinksResource;
 import org.springframework.data.rest.webmvc.support.RepositoryEntityLinks;
+import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.server.RepresentationModelProcessor;
-import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.server.mvc.WebMvcLinkBuilder;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +16,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import uk.gov.cshr.civilservant.config.EntityUriResolver;
+import uk.gov.cshr.civilservant.controller.models.GetCivilServantUidsParams;
 import uk.gov.cshr.civilservant.controller.v2.models.SimplePage;
 import uk.gov.cshr.civilservant.domain.*;
 import uk.gov.cshr.civilservant.dto.CivilServantPatchRequestDto;
@@ -28,8 +30,6 @@ import uk.gov.cshr.civilservant.security.CustomOAuth2Authentication;
 import uk.gov.cshr.civilservant.service.CivilServantService;
 import uk.gov.cshr.civilservant.service.LineManagerService;
 import uk.gov.cshr.civilservant.service.identity.IdentityDTO;
-
-import jakarta.validation.Valid;
 
 import java.util.ArrayList;
 import java.util.Optional;
@@ -212,6 +212,13 @@ public class CivilServantController implements RepresentationModelProcessor<Repo
                 .stream()
                 .map(Identity::getUid)
                 .collect(Collectors.toList()), identities.getTotalElements(), pageable);
+    }
+
+    @GetMapping("/uids")
+    @ResponseBody
+    public SimplePage<String> civilServantUids(Pageable pageable, @Valid GetCivilServantUidsParams params) {
+        Page<String> civilServantUids = civilServantRepository.findByOrganisationalUnit_IdIn(params.getOrganisationId(), pageable);
+        return new SimplePage<>(civilServantUids.getContent(), civilServantUids.getTotalElements(), pageable);
     }
 
     @Override
