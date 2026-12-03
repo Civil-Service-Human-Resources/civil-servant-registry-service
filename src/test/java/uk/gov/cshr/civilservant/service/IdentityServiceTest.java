@@ -1,41 +1,33 @@
 package uk.gov.cshr.civilservant.service;
 
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.ExpectedException;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.ArgumentMatchers;
 import org.mockito.Captor;
 import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.oauth2.client.OAuth2RestOperations;
-import org.springframework.test.context.junit4.SpringRunner;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
-import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.client.RestClient;
+import uk.gov.cshr.civilservant.client.IHttpClient;
+import uk.gov.cshr.civilservant.client.identity.IIdentityClient;
+import uk.gov.cshr.civilservant.client.identity.oauth.OAuthClient;
 import uk.gov.cshr.civilservant.dto.IdentityAgencyResponseDTO;
 import uk.gov.cshr.civilservant.exception.CSRSApplicationException;
 import uk.gov.cshr.civilservant.exception.TokenDoesNotExistException;
+import uk.gov.cshr.civilservant.repository.IdentityRepository;
 import uk.gov.cshr.civilservant.service.identity.IdentityDTO;
 import uk.gov.cshr.civilservant.service.identity.IdentityService;
 import uk.gov.cshr.civilservant.service.identity.model.AgencyTokenCapacityUsed;
 
-import java.net.MalformedURLException;
-import java.net.URI;
 import java.util.Optional;
-import java.util.UUID;
 
-import static org.hamcrest.CoreMatchers.equalTo;
-import static org.hamcrest.CoreMatchers.is;
-import static org.junit.Assert.*;
-import static org.mockito.ArgumentMatchers.any;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-import static org.mockito.MockitoAnnotations.initMocks;
 
-@RunWith(SpringRunner.class)
+@ExtendWith(MockitoExtension.class)
 public class IdentityServiceTest {
 
     private static final String USER_UID = "myuseruid";
@@ -54,225 +46,189 @@ public class IdentityServiceTest {
     private String EXPECTED_GET_AGENCY_TOKEN_UID_URL = "http://localhost:8080/identity/agency/" + USER_UID;
 
     @Mock
-    private OAuth2RestOperations restOperations;
+    private RestClient restClient;
+
+    @Mock
+    private IHttpClient httpClient;
+
+    @Mock
+    private RestClient.RequestHeadersUriSpec requestHeadersUriSpec;
+    @Mock
+    private RestClient.ResponseSpec responseSpec;
+
+    @Mock
+    private IdentityRepository identityRepository;
+
+    @Mock
+    private RestClient.RequestHeadersSpec<?> requestHeadersSpec;
+
+    @Mock
+    private OAuthClient oAuthClient;
+
+    @Mock
+    private IIdentityClient identityClient;
 
     @Captor
-    private ArgumentCaptor<URI> uriArgumentCaptor;
+    private ArgumentCaptor<String> uriArgumentCaptor;
 
     @Captor
     private ArgumentCaptor<String> identityAgencyUrlArgumentCaptor;
 
-    @Rule
-    public ExpectedException expectedException = ExpectedException.none();
-
-    @Before
+    @BeforeEach
     public void setup() {
-        initMocks(this);
-        identityService = new IdentityService(restOperations, IDENTITY_API_URL, AGENCY_TOKEN_URL,
-                IDENTITY_AGENCY_TOKEN_URL);
+        identityService = new IdentityService(identityRepository, oAuthClient, identityClient);
     }
 
     @Test
-    public void shouldReturnFoundIdentities() {
+    public void testFindByEmailShouldReturnIdentityDTORetrievedFromIdentityClient() {
+        // Arrange:
+        String email = "user@domain.com";
 
-        IdentityDTO identity = new IdentityDTO();
-        identity.setUid("uid");
-        identity.setUsername("shouldReturnUriStringFromOrg@domain.com");
+        IdentityDTO expected = new IdentityDTO();
+        expected.setUid("uid");
+        expected.setUsername(email);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(IDENTITY_API_URL)
-                .queryParam("emailAddress", identity.getUsername());
+        when(identityClient.getIdentityByEmail(email)).thenReturn(expected);
 
-        when(restOperations.getForObject(builder.toUriString(), IdentityDTO.class)).thenReturn(identity);
+        // Act
+        IdentityDTO actual = identityService.findByEmail("user@domain.com");
 
-        IdentityDTO foundIdentity = identityService.findByEmail(identity.getUsername());
-        assertThat(foundIdentity.getUsername(), equalTo("shouldReturnUriStringFromOrg@domain.com"));
+        // Assert
+        assertEquals(expected, actual);
     }
 
     @Test
-    public void shouldNotReturnNotFoundIdentities() {
+    public void testFindByEmailReturnsNullIfIdentityClientThrowsHttpClientErrorException() {
+        // Arrange:
+        when(identityClient.getIdentityByEmail("user@domain.com")).thenThrow(HttpClientErrorException.class);
 
-        IdentityDTO identity = new IdentityDTO();
-        identity.setUid("uid");
-        identity.setUsername("shouldReturnUriStringFromOrg@domain.com");
+        // Act:
+        IdentityDTO actualIdentity = identityService.findByEmail("user@domain.com");
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(IDENTITY_API_URL)
-                .queryParam("emailAddress", identity.getUsername());
-
-        when(restOperations.getForObject(builder.toUriString(), IdentityDTO.class)).thenReturn(null);
-
-        IdentityDTO foundIdentity = identityService.findByEmail(identity.getUsername());
-        assertNull(foundIdentity);
+        // Assert:
+        assertNull(actualIdentity);
     }
 
     @Test
-    public void shouldReturnNumberOfSpacesIfValid() throws MalformedURLException, CSRSApplicationException {
-        // given
-        int expectedSpaces = 101;
-        String agencyTokenUid = UUID.randomUUID().toString();
-        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(AGENCY_TOKEN_URL);
+    public void testGetSpacesUsedForAgencyTokenReturns100IfIdentityClientCapacityUsedIs100() throws CSRSApplicationException {
+        // Assemble:
+        int expectedCapacity = 100;
+        String agencyTokenUid = "agency-uid";
 
-        when(restOperations.getForObject(any(String.class), any())).thenReturn(new AgencyTokenCapacityUsed(expectedSpaces));
+        AgencyTokenCapacityUsed agencyTokenCapacityUsed = new AgencyTokenCapacityUsed();
+        agencyTokenCapacityUsed.capacityUsed = 100;
+        when(identityClient.getSpacesUsedForAgencyToken("agency-uid")).thenReturn(agencyTokenCapacityUsed);
 
-        // when
+        // Act:
         int actual = identityService.getSpacesUsedForAgencyToken(agencyTokenUid);
 
-        // then
-        assertThat(actual, equalTo(expectedSpaces));
-        verify(restOperations, times(1)).getForObject(builder.buildAndExpand(agencyTokenUid).toUriString(), AgencyTokenCapacityUsed.class);
-    }
-
-    @Test (expected = TokenDoesNotExistException.class)
-    public void shouldThrowNotFoundExceptionIfNoAgencyTokenFound() throws MalformedURLException, CSRSApplicationException {
-        // given
-        HttpClientErrorException notFoundHttpClientException = new HttpClientErrorException(HttpStatus.NOT_FOUND);
-        when(restOperations.getForObject(any(String.class), any())).thenThrow(notFoundHttpClientException);
-
-        // when
-        int actual = identityService.getSpacesUsedForAgencyToken("123");
-
-        // then
-        assertNull(actual);
-        verify(restOperations, times(1)).getForEntity(uriArgumentCaptor.capture(), ArgumentMatchers.any());
-        URI actualURI = uriArgumentCaptor.getValue();
-        assertThat(actualURI.toURL().toString(), equalTo(EXPECTED_AGENCY_TOKEN_URL));
-    }
-
-    @Test (expected = CSRSApplicationException.class)
-    public void shouldThrowGeneralApplicationExceptionIfUnexpectedError() throws MalformedURLException, CSRSApplicationException {
-        // given
-        HttpServerErrorException httpServerException = new HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR);
-        when(restOperations.getForObject(any(String.class), any())).thenThrow(httpServerException);
-
-        // when
-        int actual = identityService.getSpacesUsedForAgencyToken("123");
-
-        // then
-        assertNull(actual);
-        verify(restOperations, times(1)).getForEntity(uriArgumentCaptor.capture(), ArgumentMatchers.any());
-        URI actualURI = uriArgumentCaptor.getValue();
-        assertThat(actualURI.toURL().toString(), equalTo(EXPECTED_AGENCY_TOKEN_URL));
+        // Assert:
+        assertEquals(expectedCapacity, actual);
     }
 
     @Test
-    public void getAgencyTokenUid_ok() throws CSRSApplicationException {
-        IdentityAgencyResponseDTO response = new IdentityAgencyResponseDTO();
-        response.setAgencyTokenUid("100");
-        response.setUid(USER_UID);
-        ResponseEntity responseEntity = new ResponseEntity<IdentityAgencyResponseDTO>(response, HttpStatus.OK);
-        when(restOperations.getForEntity(any(String.class), any())).thenReturn(responseEntity);
+    public void testGetSpacesUsedForAgencyTokenShouldThrowTokenDoesNotExistExceptionIfIdentityClientThrowsHttpClientErrorExceptionWithStatusNotFound() {
+        // Assemble:
+        HttpClientErrorException httpClientErrorException = new HttpClientErrorException(HttpStatus.NOT_FOUND);
+        when(identityClient.getSpacesUsedForAgencyToken("uid")).thenThrow(httpClientErrorException);
 
-        Optional<String> actual = identityService.getAgencyTokenUid(USER_UID);
-
-        assertThat(actual.get(), equalTo("100"));
-        verify(restOperations, times(1)).getForEntity(identityAgencyUrlArgumentCaptor.capture(), ArgumentMatchers.any());
-        String actualURL = identityAgencyUrlArgumentCaptor.getValue();
-        assertThat(actualURL, equalTo(EXPECTED_GET_AGENCY_TOKEN_UID_URL));
+        // Act and Assert:
+        assertThrows(
+                TokenDoesNotExistException.class,
+                () -> identityService.getSpacesUsedForAgencyToken("uid")
+        );
     }
 
     @Test
-    public void getAgencyTokenUid_ok_whenNoAgencyTokenUid_shouldTreatAsOptionalEmpty() throws CSRSApplicationException {
-        IdentityAgencyResponseDTO response = new IdentityAgencyResponseDTO();
-        response.setUid(USER_UID);
-        ResponseEntity responseEntity = new ResponseEntity<IdentityAgencyResponseDTO>(response, HttpStatus.OK);
-        when(restOperations.getForEntity(any(String.class), any())).thenReturn(responseEntity);
+    public void testGetSpacesUsedForAgencyTokenShouldThrowCSRSApplicationExceptionIfIdentityClientThrowsHttpClientErrorException() {
+        // Assemble:
+        HttpClientErrorException httpClientErrorException = new HttpClientErrorException(HttpStatus.INTERNAL_SERVER_ERROR);
+        when(identityClient.getSpacesUsedForAgencyToken("uid")).thenThrow(httpClientErrorException);
 
-        Optional<String> actual = identityService.getAgencyTokenUid(USER_UID);
-
-        assertTrue(!actual.isPresent());
-        verify(restOperations, times(1)).getForEntity(identityAgencyUrlArgumentCaptor.capture(), ArgumentMatchers.any());
-        String actualURL = identityAgencyUrlArgumentCaptor.getValue();
-        assertThat(actualURL, equalTo(EXPECTED_GET_AGENCY_TOKEN_UID_URL));
+        // Act and Assert:
+        assertThrows(
+                CSRSApplicationException.class,
+                () -> identityService.getSpacesUsedForAgencyToken("uid")
+        );
     }
 
     @Test
-    public void getAgencyTokenUid_notFound() throws CSRSApplicationException {
-        ResponseEntity responseEntity = new ResponseEntity<IdentityAgencyResponseDTO>(HttpStatus.NOT_FOUND);
-        when(restOperations.getForEntity(any(String.class), any())).thenReturn(responseEntity);
+    public void testGetAgencyTokenUidReturnsTheAgencyUidReturnedByIdentityClient() throws CSRSApplicationException {
+        // Assemble:
+        String expectedAgencyTokenUid = "agency-token-id";
+        IdentityAgencyResponseDTO identityAgencyResponseDTO = new IdentityAgencyResponseDTO();
+        identityAgencyResponseDTO.setUid(expectedAgencyTokenUid);
 
-        Optional<String> actual = identityService.getAgencyTokenUid(USER_UID);
+        when(identityClient.getAgencyTokenUid("user-id")).thenReturn(identityAgencyResponseDTO);
 
-        assertTrue(!actual.isPresent());
-        verify(restOperations, times(1)).getForEntity(identityAgencyUrlArgumentCaptor.capture(), ArgumentMatchers.any());
-        String actualURL = identityAgencyUrlArgumentCaptor.getValue();
-        assertThat(actualURL, equalTo(EXPECTED_GET_AGENCY_TOKEN_UID_URL));
+        // Act:
+        String actualTokenId = identityService.getAgencyTokenUid("user-id").get();
+
+        // Assert:
+        assertEquals(expectedAgencyTokenUid, actualTokenId);
+
     }
 
     @Test
-    public void getAgencyTokenUid_technicalError() throws CSRSApplicationException {
-        RuntimeException runtimeException = new RuntimeException("broken");
-        when(restOperations.getForEntity(any(String.class), any())).thenThrow(runtimeException);
-        expectedException.expect(CSRSApplicationException.class);
-        expectedException.expectCause(is(RuntimeException.class));
-        expectedException.expectMessage("Unexpected error calling identity service: get agency token uid");
+    public void testGetAgencyTokenUidReturnsAnEmptyOptionalStringIfIdentityClientReturnsNull() throws CSRSApplicationException {
+        // Assemble:
+        Optional<String> expectedResult = Optional.empty();
+        when(identityClient.getAgencyTokenUid("user-id")).thenReturn(null);
 
-        Optional<String> actual = identityService.getAgencyTokenUid(USER_UID);
+        // Act:
+        Optional<String> actualResult = identityService.getAgencyTokenUid("user-id");
 
-        assertTrue(!actual.isPresent());
-        verify(restOperations, times(1)).getForEntity(identityAgencyUrlArgumentCaptor.capture(), ArgumentMatchers.any());
-        String actualURL = identityAgencyUrlArgumentCaptor.getValue();
-        assertThat(actualURL, equalTo(EXPECTED_GET_AGENCY_TOKEN_UID_URL));
+        // Assert:
+        assertEquals(expectedResult, actualResult);
     }
 
     @Test
-    public void removeAgencyTokenFromUsers_ok() throws CSRSApplicationException {
-        String agencyTokenUid = UUID.randomUUID().toString();
-        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(AGENCY_TOKEN_URL);
-        identityService.removeAgencyTokenFromUsers(agencyTokenUid);
-        verify(restOperations, times(1)).delete(builder.buildAndExpand(agencyTokenUid).toUriString());
+    public void testGetAgencyTokenUidThrowsCSRSApplicationExceptionIfIdentityClientThrowsException() {
+        // Assemble:
+        when(identityClient.getAgencyTokenUid("user-id")).thenThrow(RuntimeException.class);
+
+        // Act / Assert:
+        assertThrows(
+                CSRSApplicationException.class,
+                () -> identityService.getAgencyTokenUid("user-id")
+        );
+
     }
 
-    @Test(expected = CSRSApplicationException.class)
-    public void removeAgencyTokenFromUsers_clientError() throws CSRSApplicationException {
-        String agencyTokenUid = UUID.randomUUID().toString();
-        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(AGENCY_TOKEN_URL);
-        HttpClientErrorException causeException = new HttpClientErrorException(HttpStatus.BAD_REQUEST);
+    @Test
+    public void testRemoveAgencyTokenFromUsersRunsWithoutAnExceptionIfIdentityClientRunSuccessfully() {
+        // Assemble:
+        doNothing().when(identityClient).deleteAgencyToken("agency-token-id");
 
-        doThrow(causeException).when(restOperations).delete(builder.buildAndExpand(agencyTokenUid).toUriString());
-
-        try {
-            identityService.removeAgencyTokenFromUsers(agencyTokenUid);
-        } catch (Exception e) {
-            assertEquals("Error calling identity service: delete agency token", e.getMessage());
-            assertEquals(causeException, e.getCause());
-            verify(restOperations, times(1)).delete(builder.buildAndExpand(agencyTokenUid).toUriString());
-            throw e;
-        }
+        // Act / Assert
+        assertDoesNotThrow(() -> identityService.removeAgencyTokenFromUsers("agency-token-id"));
     }
 
-    @Test(expected = CSRSApplicationException.class)
-    public void removeAgencyTokenFromUsers_serverError() throws CSRSApplicationException {
-        String agencyTokenUid = UUID.randomUUID().toString();
-        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(AGENCY_TOKEN_URL);
-        HttpServerErrorException causeException = new HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR);
+    @Test
+    public void testRemoveAgencyTokenFromUsersThrowsCSRSApplicationExceptionIfIdentityClientThrowsHttpClientErrorException() {
+        // Assemble:
+        doThrow(HttpClientErrorException.class).when(identityClient).deleteAgencyToken("agency-token-id");
 
-        doThrow(causeException).when(restOperations).delete(builder.buildAndExpand(agencyTokenUid).toUriString());
-
-        try {
-            identityService.removeAgencyTokenFromUsers(agencyTokenUid);
-        } catch (Exception e) {
-            assertEquals("Server error calling identity service: delete agency token", e.getMessage());
-            assertEquals(causeException, e.getCause());
-            verify(restOperations, times(1)).delete(builder.buildAndExpand(agencyTokenUid).toUriString());
-            throw e;
-        }
+        // Act / Assert
+        assertThrows(CSRSApplicationException.class, () -> identityService.removeAgencyTokenFromUsers("agency-token-id"));
     }
 
-    @Test(expected = CSRSApplicationException.class)
-    public void removeAgencyTokenFromUsers_unknownError() throws CSRSApplicationException {
-        String agencyTokenUid = UUID.randomUUID().toString();
-        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(AGENCY_TOKEN_URL);
-        Exception causeException = new RuntimeException("Unknown error");
+    @Test
+    public void testRemoveAgencyTokenFromUsersThrowsCSRSApplicationExceptionIfIdentityClientThrowsHttpServerErrorException() {
+        // Assemble:
+        doThrow(HttpServerErrorException.class).when(identityClient).deleteAgencyToken("agency-token-id");
 
-        doThrow(causeException).when(restOperations).delete(builder.buildAndExpand(agencyTokenUid).toUriString());
+        // Act / Assert
+        assertThrows(CSRSApplicationException.class, () -> identityService.removeAgencyTokenFromUsers("agency-token-id"));
+    }
 
-        try {
-            identityService.removeAgencyTokenFromUsers(agencyTokenUid);
-        } catch (Exception e) {
-            assertEquals("Unexpected error calling identity service: delete agency token", e.getMessage());
-            assertEquals(causeException, e.getCause());
-            verify(restOperations, times(1)).delete(builder.buildAndExpand(agencyTokenUid).toUriString());
-            throw e;
-        }
+    @Test
+    public void testRemoveAgencyTokenFromUsersThrowsCSRSApplicationExceptionIfIdentityClientThrowsGeneralException() {
+        // Assemble:
+        doThrow(RuntimeException.class).when(identityClient).deleteAgencyToken("agency-token-id");
+
+        // Act / Assert
+        assertThrows(CSRSApplicationException.class, () -> identityService.removeAgencyTokenFromUsers("agency-token-id"));
     }
 
 }

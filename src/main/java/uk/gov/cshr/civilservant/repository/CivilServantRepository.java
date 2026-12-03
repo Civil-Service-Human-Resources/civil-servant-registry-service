@@ -31,13 +31,13 @@ public interface CivilServantRepository extends JpaRepository<CivilServant, Long
           + "LEFT JOIN FETCH c.otherAreasOfWork "
           + "LEFT JOIN FETCH c.otherOrganisationalUnits "
           + "LEFT JOIN FETCH c.interests "
-          + "WHERE c.identity.uid = ?#{principal}")
+          + "WHERE c.identity.uid = ?#{authentication.name}")
   Optional<CivilServant> findByPrincipal();
 
-  @PreAuthorize("#civilServant.identity.uid eq principal || hasAnyAuthority('INTERNAL','IDENTITY_MANAGE_IDENTITY')")
+  @PreAuthorize("#civilServant.identity.uid == authentication.name || hasAnyAuthority('INTERNAL','IDENTITY_MANAGE_IDENTITY')")
   CivilServant save(@Param("civilServant") CivilServant civilServant);
 
-  @PostAuthorize("returnObject.isPresent() && (returnObject.get().identity.uid eq principal || hasAnyAuthority('INTERNAL','IDENTITY_MANAGE_IDENTITY'))")
+  @PostAuthorize("returnObject.isPresent() && (returnObject.get().identity.uid == authentication.name || hasAnyAuthority('INTERNAL','IDENTITY_MANAGE_IDENTITY'))")
   @Query(
       "select c from CivilServant c "
           + "LEFT JOIN FETCH c.organisationalUnit "
@@ -66,18 +66,18 @@ public interface CivilServantRepository extends JpaRepository<CivilServant, Long
   Page<Identity> findAllIdentitiesByOrganisationCode(Pageable pageable, String organisationalUnitCode);
 
   @Query(
-      "select new uk.gov.cshr.civilservant.dto.CivilServantReportDto(c.id, c.fullName, ou.name, p.name, i.uid, g.name, group_concat(oaw.name)) "
-          + "from CivilServant c "
-          + "left join OrganisationalUnit ou on ou.id = c.organisationalUnit.id "
-          + "left join Profession p on p.id = c.profession.id "
-          + "left join Identity i on i.id = c.identity.id "
-          + "left join Grade g on g.id = c.grade.id "
-          + "join c.otherAreasOfWork oaw "
-          + "group by c.id ")
+          "select new uk.gov.cshr.civilservant.dto.CivilServantReportDto(c.id, c.fullName, ou.name, p.name, i.uid, g.name, listagg(oaw.name, ',')) "
+                  + "from CivilServant c "
+                  + "left join OrganisationalUnit ou on ou.id = c.organisationalUnit.id "
+                  + "left join Profession p on p.id = c.profession.id "
+                  + "left join Identity i on i.id = c.identity.id "
+                  + "left join Grade g on g.id = c.grade.id "
+                  + "join c.otherAreasOfWork oaw "
+                  + "group by c.id ")
   List<CivilServantReportDto> findAllNormalised();
 
   @Query(
-          "select new uk.gov.cshr.civilservant.dto.CivilServantReportDto(c.id, c.fullName, ou.code, ou.id, ou.name, p.name, i.uid, g.name, group_concat(oaw.name)) "
+          "select new uk.gov.cshr.civilservant.dto.CivilServantReportDto(c.id, c.fullName, ou.code, ou.id, ou.name, p.name, i.uid, g.name, listagg(oaw.name, ',')) "
                   + "from CivilServant c "
                   + "left join OrganisationalUnit ou on ou.id = c.organisationalUnit.id "
                   + "left join Profession p on p.id = c.profession.id "
@@ -88,16 +88,15 @@ public interface CivilServantRepository extends JpaRepository<CivilServant, Long
                   + "group by c.id ")
   List<CivilServantReportDto> findAllByUidsNormalisedWithOrgs(List<String> uids, List<Long> organisationalUnits);
 
-  @Query(
-          "select new uk.gov.cshr.civilservant.dto.CivilServantReportDto(c.id, c.fullName, ou.code, ou.id, ou.name, p.name, i.uid, g.name, group_concat(oaw.name)) "
-                  + "from CivilServant c "
-                  + "left join OrganisationalUnit ou on ou.id = c.organisationalUnit.id "
-                  + "left join Profession p on p.id = c.profession.id "
-                  + "left join Identity i on i.id = c.identity.id "
-                  + "left join Grade g on g.id = c.grade.id "
-                  + "left join c.otherAreasOfWork oaw "
-                  + "where i.uid in ?1 "
-                  + "group by c.id ")
+  @Query("select new uk.gov.cshr.civilservant.dto.CivilServantReportDto(c.id, c.fullName, ou.code, ou.id, ou.name, p.name, i.uid, g.name, listagg(oaw.name, ',')) "
+          + "from CivilServant c "
+          + "left join OrganisationalUnit ou on ou.id = c.organisationalUnit.id "
+          + "left join Profession p on p.id = c.profession.id "
+          + "left join Identity i on i.id = c.identity.id "
+          + "left join Grade g on g.id = c.grade.id "
+          + "left join c.otherAreasOfWork oaw "
+          + "where i.uid in ?1 "
+          + "group by c.id ")
   List<CivilServantReportDto> findAllByUidsNormalised(List<String> uids);
 
   default List<CivilServantReportDto> findAllByUidsNormalised(List<String> uids, List<Long> organisationalUnits) {
@@ -108,17 +107,16 @@ public interface CivilServantRepository extends JpaRepository<CivilServant, Long
   }
 
   @Query(
-      "select new uk.gov.cshr.civilservant.dto.CivilServantReportDto(c.id, c.fullName, ou.name, p.name, i.uid, g.name, group_concat(oaw.name)) "
-          + "from CivilServant c "
-          + "left join OrganisationalUnit ou on ou.id = c.organisationalUnit.id "
-          + "left join Profession p on p.id = c.profession.id "
-          + "left join Identity i on i.id = c.identity.id "
-          + "left join Grade g on g.id = c.grade.id "
-          + "join c.otherAreasOfWork oaw "
-          + "where ou = ?1 "
-          + "group by c.id ")
-  List<CivilServantReportDto> findAllByOrganisationNormalised(
-      OrganisationalUnit organisationalUnit);
+          "select new uk.gov.cshr.civilservant.dto.CivilServantReportDto(c.id, c.fullName, ou.name, p.name, i.uid, g.name, listagg(oaw.name, ',')) "
+                  + "from CivilServant c "
+                  + "left join OrganisationalUnit ou on ou.id = c.organisationalUnit.id "
+                  + "left join Profession p on p.id = c.profession.id "
+                  + "left join Identity i on i.id = c.identity.id "
+                  + "left join Grade g on g.id = c.grade.id "
+                  + "join c.otherAreasOfWork oaw "
+                  + "where ou = ?1 "
+                  + "group by c.id ")
+  List<CivilServantReportDto> findAllByOrganisationNormalised(OrganisationalUnit organisationalUnit);
 
   @Query(
       "select new uk.gov.cshr.civilservant.dto.CivilServantReportDto(c.fullName, ou.code, p.name, i.uid, g.name, li.uid) "

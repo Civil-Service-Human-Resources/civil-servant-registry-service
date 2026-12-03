@@ -24,13 +24,13 @@ public class CivilServantProfileDtoFactory {
     private final CivilServantRepository civilServantRepository;
 
     public CivilServantProfileDto create(String uid) {
-        IdentityDTO identityDTO = identityService.getidentity(uid);
+        IdentityDTO identityDTO = identityService.getIdentity(uid);
         CivilServant civilServant = civilServantRepository.findByIdentity(uid).orElseThrow(CivilServantNotFoundException::new);
         String lineManagerName = null;
         String lineManagerEmail = null;
         CivilServant lineManager = civilServant.getLineManager().orElse(null);
         if (lineManager != null) {
-            IdentityDTO lmIdentity = identityService.getidentity(lineManager.getIdentity().getUid());
+            IdentityDTO lmIdentity = identityService.getIdentity(lineManager.getIdentity().getUid());
             lineManagerEmail = lmIdentity != null ? lmIdentity.getUsername() : null;
             lineManagerName = lineManager.getFullName();
         }
