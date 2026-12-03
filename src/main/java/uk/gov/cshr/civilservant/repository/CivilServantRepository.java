@@ -13,6 +13,7 @@ import org.springframework.stereotype.Repository;
 import uk.gov.cshr.civilservant.domain.*;
 import uk.gov.cshr.civilservant.dto.CivilServantReportDto;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -138,4 +139,8 @@ public interface CivilServantRepository extends JpaRepository<CivilServant, Long
           + "where ou.code = ?1 "
           + "group by c.id ")
   List<CivilServantReportDto> findAllByOrganisationCodeNormalised(String organisationalUnitCode);
+
+  @Query("select c.identity.uid from CivilServant c where c.organisationalUnit.id in :ids")
+  Page<String> findByOrganisationalUnit_IdIn(@Param("ids") Collection<Long> ids, Pageable pageable);
+
 }
