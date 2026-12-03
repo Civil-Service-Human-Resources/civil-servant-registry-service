@@ -197,13 +197,13 @@
             <version>3.0.2</version>
         </dependency>
 
-        <!-- Tests -->
-
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-gson</artifactId>
         </dependency>
+
+        <!-- Testing -->
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
