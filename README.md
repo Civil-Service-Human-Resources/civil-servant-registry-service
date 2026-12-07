@@ -15,25 +15,27 @@ See the `diagram/` folder for diagram source in draw.io XML format
 
 ### Build-time
 
-For a complete list of build dependencies check the `build.gradle` file. The main source dependencies are:
-- Spring Boot 2.0 (web, jetty, jersey, security, config)
-- Spring Security OAuth2 2.3.3
-- Spring Data REST 3.0
-- Spring Data JPA 2.0
+For a complete list of build dependencies check the `pom.xml` file or run `mvn dependency:tree` for the full dependency tree.
+
+The main source dependencies are:
+
+- Spring Boot 4.1.3 (web, jetty, jersey, security, config)
+- Spring Security OAuth2 4.1.3
+- Spring Data REST 4.1.3
+- Spring Data JPA 4.1.3
 - Azure App Insights 2.5
-- AspectJ 1.9
-- h2 1.4
-- Hibernate 5.2
-- Flyway 5.0
-- Mysql connector 8.0
+- h2 2.4.240
+- Hibernate 9.1.6
+- Flyway 12.4.0
+- Mysql connector 8.0.33
 
 ### Test-time
 
-For a complete list of test dependencies check the `build.gradle` file. The main test dependencies are:
-- Spring Boot Starter Test
-- Spring Boot Security Test
-- mockito 2.8
-- powermock 1.7
+For a complete list of test dependencies check the `pom.xml` file, under `<!-- Testing -->`. The main test dependencies are:
+
+- Spring Boot Starter Test 4.1.3
+- Spring Boot Security Test 7.1.3
+- mockito 5.23.0
 
 ### Runtime
 
@@ -51,21 +53,25 @@ For a complete list of test dependencies check the `build.gradle` file. The main
 
 #### Data migrations
 
-The CSRS application uses Flyway to manage the DB migrations inside its own schema. See the `src/main/resources/db/migration` folder. Note: in-memory H2 DB has a separate migration folder than the deployed target MySQL DB - changes must be made to both in order to run successfully when deployed to the real environments.
+The CSRS application uses Flyway to manage the DB migrations inside its own schema. See the `src/main/resources/db/migration` folder.
+
+> [!NOTE]
+> Note: in-memory H2 DB has a separate migration folder than the deployed target MySQL DB - changes must be made to both in order to run successfully when deployed to the real environments.
 
 ## Build, run, test, deploy
 
-The application requires Java 8 (OpenJDK 8) installed to build and run.
+> [!NOTE]
+> The application requires Java 25 (OpenJDK 25) installed to build and run.
 
-Build the application using Gradle `./gradlew build`.
+Build the application using Gradle `mvn clean compile`.
 
-Run the project with `./gradlew bootRun` or import the project into your IDE of choice such as IntelliJ or VS Code use the IDE commands to Run Application.
+Run the project with `mvn spring-boot:run` or import the project into your IDE of choice such as IntelliJ or VS Code use the IDE commands to Run Application.
 
-Run the unit tests using `./gradlew test` or choose individual test classes or packages using your IDE.
+Run the unit tests using `mvn clean test` or choose individual test classes or packages using your IDE.
 
-The application is packaged as a docker container image and includes an Azure App Insights Java agent for collecting metrics from the app - see `Dockerfile` in the root directory for the container definition. `hammer` is the log collector used for aggregating log output.
+The application is packaged as a docker container image and includes an Azure App Insights Java agent for collecting metrics from the app - see `Dockerfile` in the root directory for the container definition.
 
-The application also inclues a `Jenkinsfile` to define the Jenkins build pipeline stages and linking it to the docker image repository and correct terraform module.
+The application also includes a `azure-pipelines.yml` file to define the *Azure Pipelines* steps to build the app using Maven and then use the output to build and push the Docker image.
 
 Deployment is controlled via the Terraform scripts in the main PaaS repository, with per-environment configuration values referenced there and secrets injected from keybase.
 
