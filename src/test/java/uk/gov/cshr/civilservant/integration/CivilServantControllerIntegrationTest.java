@@ -1,8 +1,8 @@
 package uk.gov.cshr.civilservant.integration;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,8 +19,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static uk.gov.cshr.civilservant.utils.apiStubs.IdentityServiceStub.stubGetIdentityWithUid;
 import static uk.gov.cshr.civilservant.utils.apiStubs.IdentityServiceStub.stubPostClientToken;
 
@@ -232,5 +231,35 @@ public class CivilServantControllerIntegrationTest extends BaseIntegrationTest {
                                 .with(csrf())
                                 .content("{\"otherAreasOfWork\": [\"/professions/15\", \"/professions/16\"]}"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    public void testCivilServantsUids() throws Exception {
+        mockMvc.perform(
+                        get("/civilServants/uids")
+                                .param("organisationId", "2")
+                                .accept(APPLICATION_JSON)
+                                .with(authentication(civilServant1010))
+                                .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                      {
+                          "content": [
+                              "learner",
+                              "manager",
+                              "learner-with-other-orgs",
+                              "skills-1",
+                              "skills-2",
+                              "skills-3",
+                              "skills-5",
+                              "skills-6"
+                          ],
+                          "totalElements": 8,
+                          "totalPages": 1,
+                          "page": 0,
+                          "size": 20,
+                          "sort": []
+                      }
+                    """));
     }
 }
