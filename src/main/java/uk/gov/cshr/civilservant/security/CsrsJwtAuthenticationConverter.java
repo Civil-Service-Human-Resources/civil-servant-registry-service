@@ -18,9 +18,15 @@ public class CsrsJwtAuthenticationConverter
 
     private static final String EMAIL_KEY = "email";
     private static final String IDENTITY_ID_CLAIM = "user_name";
+    private static final String AUTHORITIES_CLAIM = "authorities";
 
-    private final JwtGrantedAuthoritiesConverter authoritiesConverter =
-            new JwtGrantedAuthoritiesConverter();
+    private final JwtGrantedAuthoritiesConverter authoritiesConverter;
+
+    public CsrsJwtAuthenticationConverter() {
+        this.authoritiesConverter = new JwtGrantedAuthoritiesConverter();
+        this.authoritiesConverter.setAuthoritiesClaimName(AUTHORITIES_CLAIM);
+        this.authoritiesConverter.setAuthorityPrefix("");
+    }
 
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
