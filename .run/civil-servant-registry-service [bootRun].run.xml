@@ -1,47 +1,62 @@
 <component name="ProjectRunConfigurationManager">
-    <configuration default="false" name="civil-servant-registry-service [bootRun]" type="GradleRunConfiguration" factoryName="Gradle" nameIsGenerated="true">
-        <ExternalSystemSettings>
-            <option name="env">
-                <map>
-                    <entry key="AGENCY_TOKEN_MAX_CAPACITY" value="1500" />
-                    <entry key="AGENCY_TOKEN_MIN_CAPACITY" value="1" />
-                    <entry key="CLIENT_ID" value="test" />
-                    <entry key="CLIENT_SECRET" value="test" />
-                    <entry key="DATABASE_HOST" value="jdbc:mysql://localhost:3306" />
-                    <entry key="DATABASE_NAME" value="csrs" />
-                    <entry key="DATABASE_USESSL" value="false" />
-                    <entry key="DATASOURCE_PASSWORD" value="my-secret-pw" />
-                    <entry key="DATASOURCE_USERNAME" value="root" />
-                    <entry key="DATA_RETENTION_WINDOW_SKILLS_DAYS" value="1095" />
-                    <entry key="DOMAIN_VALIDATION_REGEX" value="^([\w-]+\.)+[\w-]{2,6}$" />
-                    <entry key="GOV_NOTIFY_API_KEY" value="changeme" />
-                    <entry key="GOV_NOTIFY_ENABLED" value="false" />
-                    <entry key="GOV_NOTIFY_LINEMANAGER_TEMPLATE_ID" value="changeme" />
-                    <entry key="JWT_KEY" value="test" />
-                    <entry key="OAUTH_CHECK_TOKEN_ENDPOINT" value="/oauth2/introspect" />
-                    <entry key="OAUTH_SERVICE_URL" value="http://localhost:9005" />
-                    <entry key="OAUTH_TOKEN_ENDPOINT" value="/oauth2/token" />
-                    <entry key="ROOT_LOGGING_LEVEL" value="INFO" />
-                </map>
+    <configuration default="false" name="civil-servant-registry-service [bootRun]" type="MavenRunConfiguration" factoryName="Maven">
+        <MavenSettings>
+            <option name="myGeneralSettings" />
+            <option name="myRunnerSettings">
+                <MavenRunnerSettings>
+                    <option name="delegateBuildToMaven" value="false" />
+                    <option name="environmentProperties">
+                        <map>
+                            <entry key="AGENCY_TOKEN_MAX_CAPACITY" value="1500" />
+                            <entry key="AGENCY_TOKEN_MIN_CAPACITY" value="1" />
+                            <entry key="CLIENT_ID" value="ChangeMe" />
+                            <entry key="CLIENT_SECRET" value="ChangeMe" />
+                            <entry key="DATABASE_HOST" value="jdbc:mysql://localhost:3306" />
+                            <entry key="DATABASE_NAME" value="csrs" />
+                            <entry key="DATABASE_USESSL" value="true" />
+                            <entry key="DATASOURCE_PASSWORD" value="ChangeMe" />
+                            <entry key="DATASOURCE_USERNAME" value="ChangeMe" />
+                            <entry key="DATA_RETENTION_WINDOW_SKILLS_DAYS" value="1095" />
+                            <entry key="DOMAIN_VALIDATION_REGEX" value="^([\w-]+\.)+[\w-]{2,6}$" />
+                            <entry key="GOV_NOTIFY_API_KEY" value="ChangeMe" />
+                            <entry key="GOV_NOTIFY_ENABLED" value="false" />
+                            <entry key="GOV_NOTIFY_LINEMANAGER_TEMPLATE_ID" value="ChangeMe" />
+                            <entry key="JWT_KEY" value="ChangeMe" />
+                            <entry key="OAUTH_CHECK_TOKEN_ENDPOINT" value="/oauth2/introspect" />
+                            <entry key="OAUTH_SERVICE_URL" value="http://localhost:8080" />
+                            <entry key="OAUTH_TOKEN_ENDPOINT" value="/oauth2/token" />
+                            <entry key="ROOT_LOGGING_LEVEL" value="INFO" />
+                        </map>
+                    </option>
+                    <option name="jreName" value="#USE_PROJECT_JDK" />
+                    <option name="mavenProperties">
+                        <map />
+                    </option>
+                    <option name="passParentEnv" value="true" />
+                    <option name="runMavenInBackground" value="true" />
+                    <option name="skipTests" value="false" />
+                    <option name="vmOptions" value="" />
+                </MavenRunnerSettings>
             </option>
-            <option name="executionName" />
-            <option name="externalProjectPath" value="$PROJECT_DIR$" />
-            <option name="externalSystemIdString" value="GRADLE" />
-            <option name="scriptParameters" value="--stacktrace" />
-            <option name="taskDescriptions">
-                <list />
+            <option name="myRunnerParameters">
+                <MavenRunnerParameters>
+                    <option name="profiles">
+                        <set />
+                    </option>
+                    <option name="goals">
+                        <list>
+                            <option value="spring-boot:run" />
+                        </list>
+                    </option>
+                    <option name="pomFileName" />
+                    <option name="profilesMap">
+                        <map />
+                    </option>
+                    <option name="resolveToWorkspace" value="false" />
+                    <option name="workingDirPath" value="$PROJECT_DIR$" />
+                </MavenRunnerParameters>
             </option>
-            <option name="taskNames">
-                <list>
-                    <option value="bootRun" />
-                </list>
-            </option>
-            <option name="vmOptions" value="" />
-        </ExternalSystemSettings>
-        <ExternalSystemDebugServerProcess>true</ExternalSystemDebugServerProcess>
-        <ExternalSystemReattachDebugProcess>true</ExternalSystemReattachDebugProcess>
-        <DebugAllEnabled>false</DebugAllEnabled>
-        <ForceTestExec>false</ForceTestExec>
+        </MavenSettings>
         <method v="2" />
     </configuration>
 </component>
