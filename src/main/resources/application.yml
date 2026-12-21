@@ -44,8 +44,6 @@ logging:
     console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
   level:
     root: ${ROOT_LOGGING_LEVEL:INFO}
-    com.zaxxer.hikari: ${COM_ZAXXER_HIKARI_LOGGING_LEVEL:INFO}
-    uk.gov.cshr.civilservant: ${UK_GOV_CSHR_CIVILSERVANT_LOGGING_LEVEL:INFO}
 
 oauth:
   clientId: ${CLIENT_ID:test}
